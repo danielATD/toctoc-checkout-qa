@@ -1,0 +1,25 @@
+{
+  "name": "toctoc-checkout-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright, API and Postman tests for the Toc Toc cash-on-delivery store checkout",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:postman": "node --disable-warning=ExperimentalWarning scripts/run-newman.ts",
+    "mutations": "node --disable-warning=ExperimentalWarning scripts/mutations.ts",
+    "app:fetch": "bash scripts/fetch-app.sh",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.7",
+    "newman": "6.2.3",
+    "typescript": "7.0.2"
+  }
+}

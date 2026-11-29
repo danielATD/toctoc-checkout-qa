@@ -1,0 +1,11 @@
+# app under test (private repo, cloned at the SHA in app.lock)
+.app/
+.mutants/
+
+node_modules/
+playwright-report/
+test-results/
+logs/
+newman/
+.env
+*.db*
