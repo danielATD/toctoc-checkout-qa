@@ -10,7 +10,7 @@ Measured on the commit in `app.lock`:
 
 | Part | Size | Result |
 |---|---|---|
-| API tests (Playwright `request`, `tests/api/`) | 121 tests | pass; 5 of them are known defects marked `test.fail()` |
+| API tests (Playwright `request`, `tests/api/`) | 122 tests | pass; 4 of them are known defects marked `test.fail()` |
 | Browser tests (`tests/e2e/`), run on desktop Chromium and on a Pixel 7 viewport | 39 tests, 77 runs (one is mobile only) | pass; 1 known defect, marked `test.fail()` on both |
 | Server log check (`tests/log/`) | 2 tests | pass |
 | Postman collection with Newman (`postman/`) | 25 requests, 33 assertions | pass |
@@ -24,11 +24,11 @@ The test plan explains what each area protects and what is left out: [docs/test-
 
 ## Defects found
 
-Each one was reproduced and has a report with steps and evidence. Its test is marked `test.fail()` and links to the report, so the suite stays green without hiding it.
+Each one was reproduced and has a report with steps and evidence. While a defect is open, its test is marked `test.fail()` and links to the report, so the suite stays green without hiding it. BUG-001 has been fixed in the store since; its test lost the marker and stays as a regression test, with a second one for the other order of events.
 
 | Report | Severity | Summary |
 |---|---|---|
-| [BUG-001](docs/bugs/BUG-001-payment-reused-across-orders.md) | High | One approved online payment can mark a second order as paid |
+| [BUG-001](docs/bugs/BUG-001-payment-reused-across-orders.md) | High, fixed | One approved online payment could mark a second order as paid |
 | [BUG-002](docs/bugs/BUG-002-verifying-order-switches-to-cod.md) | Medium | An order whose payment is being verified can switch to cash on delivery; the later confirmation is dropped |
 | [BUG-003](docs/bugs/BUG-003-large-body-no-413.md) | Low | An order body over 32 KB gets no response instead of 413 |
 | [BUG-004](docs/bugs/BUG-004-webhook-bad-escape-500.md) | Low | A broken %-escape in the payment webhook path answers 500 with a stack trace |
@@ -102,7 +102,7 @@ AI was used to list test ideas and to draft test code, and everything it produce
 
 ## What I would do next
 
-1. Fix BUG-001 and BUG-002 in the store, since both are about money, and drop their `test.fail()` markers.
+1. Fix BUG-002 in the store, the other defect about money, and drop its `test.fail()` marker.
 2. Run the payment tests once against the PagueloFácil sandbox, and save the real answers of the transaction query as fixtures for the simulator. Today `verify()` guesses the shape of that answer.
 3. Add a WebKit project with an iPhone viewport. The store is designed for phones first, and Safari is not covered.
 4. Ask for the limits and the server clock to be configurable per request or by environment in test mode. The suite could then run on one server instead of two, and test the limit reset and the 12-hour admin session.

@@ -1,6 +1,6 @@
 # Test plan: Toc Toc checkout
 
-Scope: the order and payment path of the Toc Toc store (eltoctoc.com) at app commit `92c8b96` (`app.lock`). Everything runs locally against a copy of the app. Production, the VPS and the real payment gateway are never touched.
+Scope: the order and payment path of the Toc Toc store (eltoctoc.com) at the app commit in `app.lock` (`d6c6a66`; the defects were found on `92c8b96`). Everything runs locally against a copy of the app. Production, the VPS and the real payment gateway are never touched.
 
 ## What the store does and where the money is
 
@@ -29,7 +29,7 @@ Likelihood and impact are my judgment from reading the code, not measured.
 | Phone or address the courier cannot use | Store (return shipping) | Medium | Medium | API `order-validation` (PA and CR phone rules), E2E `checkout-validation`, mutation M5 |
 | City without cash on delivery, city from another province, district from another canton | Store | Low | Medium | API `order-validation`, E2E (Los Santos list, CR districts) |
 | Sold-out product ordered | Store / customer | Medium | Medium | API 409 for stock 0, 2 and missing, stock 3 allowed; E2E sold-out page, cart cleanup and stale stock list (409 in the UI); mutation M6 |
-| Order marked paid without a payment | Store | Medium | High | API forged return URL, missing or wrong token; E2E hand-made return URL; mutation M7. Found BUG-001 |
+| Order marked paid without a payment | Store | Medium | High | API forged return URL, missing or wrong token; E2E hand-made return URL; mutation M7. Found BUG-001 (fixed) |
 | Customer pays online and again at the door | Customer, then store | Low | Medium | API switch to cash on delivery (after decline: allowed, without discount; after paid: 409); mutation M8. Found BUG-002 |
 | Payment webhook accepts a wrong amount or operation | Store | Low | High | API `webhooks` (status, amount, operation type, unknown order, cash order, idempotency), Postman, mutation M9 |
 | Prepaid order exported to Dropi as "collect cash" | Customer | Low | High | API: unpaid online orders left out of the Excel, `CON RECAUDO` column read from the file; mutation M10 |

@@ -1,4 +1,4 @@
-# Notes on the use of AI in this suite in this suite
+# Notes on the use of AI in this suite
 
 ## How it was used
 
@@ -7,7 +7,7 @@ AI was used in this suite for two things: to list test ideas from the store's so
 The rules the work followed:
 
 - Expected prices are typed in `support/catalog.ts` from the product files, not computed with the app's own `pricing.js`, so a pricing bug cannot be copied into the oracle.
-- Every defect in `docs/bugs/` was reproduced against the running app before it was written down, and has a test marked `test.fail()` that keeps failing until it is fixed. `npm run repro` replays all of them and rewrites the evidence files.
+- Every defect in `docs/bugs/` was reproduced against the running app before it was written down, and has a test marked `test.fail()` that keeps failing until it is fixed (BUG-001 is fixed, so its test is now a plain regression test). `npm run repro` replays all of them and rewrites the evidence files; for BUG-001 it writes a separate after-fix trace.
 - The numbers in the README and in `docs/mutation-check.md` come from real runs (`test-results/results.json`, `docs/mutation-results.json`).
 - The suite was checked against itself: `npm run mutations` plants faults in a copy of the app and records which tests notice.
 
