@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-11-29T20:00:22.705Z",
-  "appCommit": "92c8b966fa775b6cc8e05f3bcb7207f34a8cb6eb",
+  "ranAt": "2026-11-29T21:29:20.702Z",
+  "appCommit": "d6c6a66ac1fdf1972ddd8e379adbc07a43bd035c",
   "results": [
     {
       "id": "baseline",
@@ -8,18 +8,18 @@
       "where": "",
       "playwright": {
         "failed": [],
-        "passed": 200,
-        "seconds": 126.2
+        "passed": 201,
+        "seconds": 40.3
       },
       "newman": {
         "failed": false,
-        "seconds": 5
+        "seconds": 2
       }
     },
     {
       "id": "M1",
       "title": "Server uses the price sent by the browser",
-      "where": "server.js:357",
+      "where": "server.js:368",
       "playwright": {
         "failed": [
           {
@@ -38,12 +38,12 @@
             "file": "api/webhooks.spec.ts"
           }
         ],
-        "passed": 195,
-        "seconds": 115.2
+        "passed": 196,
+        "seconds": 49.4
       },
       "newman": {
         "failed": true,
-        "seconds": 5.2
+        "seconds": 2
       }
     },
     {
@@ -208,12 +208,12 @@
             "file": "e2e/promo.spec.ts"
           }
         ],
-        "passed": 167,
-        "seconds": 152
+        "passed": 168,
+        "seconds": 74.8
       },
       "newman": {
         "failed": true,
-        "seconds": 5.1
+        "seconds": 1.9
       }
     },
     {
@@ -253,12 +253,12 @@
             "file": "e2e/promo.spec.ts"
           }
         ],
-        "passed": 192,
-        "seconds": 120
+        "passed": 193,
+        "seconds": 54.7
       },
       "newman": {
         "failed": false,
-        "seconds": 5.4
+        "seconds": 2
       }
     },
     {
@@ -288,18 +288,18 @@
             "file": "e2e/promo.spec.ts"
           }
         ],
-        "passed": 194,
-        "seconds": 116.5
+        "passed": 195,
+        "seconds": 68.1
       },
       "newman": {
         "failed": false,
-        "seconds": 6
+        "seconds": 1.9
       }
     },
     {
       "id": "M5",
       "title": "Server accepts any phone number",
-      "where": "server.js:373",
+      "where": "server.js:384",
       "playwright": {
         "failed": [
           {
@@ -333,18 +333,18 @@
             "file": "api/order-validation.spec.ts"
           }
         ],
-        "passed": 192,
-        "seconds": 113.1
+        "passed": 193,
+        "seconds": 48.5
       },
       "newman": {
         "failed": true,
-        "seconds": 5.7
+        "seconds": 2
       }
     },
     {
       "id": "M6",
       "title": "Server lets sold-out products through",
-      "where": "server.js:346",
+      "where": "server.js:357",
       "playwright": {
         "failed": [
           {
@@ -373,23 +373,28 @@
             "file": "e2e/stock.spec.ts"
           }
         ],
-        "passed": 193,
-        "seconds": 112
+        "passed": 194,
+        "seconds": 47.6
       },
       "newman": {
         "failed": true,
-        "seconds": 6
+        "seconds": 1.9
       }
     },
     {
       "id": "M7",
       "title": "Return URL with Estado=Aprobada marks the order paid without asking the gateway",
-      "where": "server.js:563",
+      "where": "server.js:581",
       "playwright": {
         "failed": [
           {
             "project": "api",
             "title": "a forged \"Aprobada\" in the return URL is not enough to mark it paid",
+            "file": "api/payment.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "an unpaid order cannot claim the operation before the paid order does",
             "file": "api/payment.spec.ts"
           },
           {
@@ -404,17 +409,17 @@
           }
         ],
         "passed": 195,
-        "seconds": 115.4
+        "seconds": 52.3
       },
       "newman": {
         "failed": true,
-        "seconds": 6.1
+        "seconds": 2
       }
     },
     {
       "id": "M8",
       "title": "Switching to cash on delivery keeps the online discount",
-      "where": "server.js:585",
+      "where": "server.js:603",
       "playwright": {
         "failed": [
           {
@@ -433,18 +438,18 @@
             "file": "e2e/online-payment.spec.ts"
           }
         ],
-        "passed": 195,
-        "seconds": 118.2
+        "passed": 196,
+        "seconds": 47.5
       },
       "newman": {
         "failed": false,
-        "seconds": 6.1
+        "seconds": 2
       }
     },
     {
       "id": "M9",
       "title": "Payment webhook does not check the amount",
-      "where": "lib/pagos.js:114",
+      "where": "lib/pagos.js:122",
       "playwright": {
         "failed": [
           {
@@ -453,18 +458,18 @@
             "file": "api/webhooks.spec.ts"
           }
         ],
-        "passed": 197,
-        "seconds": 113.1
+        "passed": 198,
+        "seconds": 46.2
       },
       "newman": {
         "failed": true,
-        "seconds": 5.8
+        "seconds": 2
       }
     },
     {
       "id": "M10",
       "title": "Dropi Excel asks the courier to collect cash on orders already paid online",
-      "where": "server.js:916",
+      "where": "server.js:942",
       "playwright": {
         "failed": [
           {
@@ -473,12 +478,12 @@
             "file": "api/admin.spec.ts"
           }
         ],
-        "passed": 197,
-        "seconds": 112.3
+        "passed": 198,
+        "seconds": 47.3
       },
       "newman": {
         "failed": false,
-        "seconds": 7
+        "seconds": 2
       }
     }
   ]
