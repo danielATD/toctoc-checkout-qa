@@ -6,7 +6,7 @@ Scope: the order and payment path of the Toc Toc store (eltoctoc.com) at app com
 
 Toc Toc sells to Panamá (USD) and Costa Rica (colones, no decimals). The site is static HTML built by `build.js`. A small Node server (`server.js`, SQLite) takes the orders, serves an admin page and exports the orders for Dropi, the dropshipping supplier that ships them.
 
-Most orders are cash on delivery: nobody pays anything when ordering, and the courier collects the total at the door. So the order record is the product. If the total in it is wrong, the courier collects the wrong amount. If the phone or address is wrong, the package comes back and the shipping is lost. There is also "pay now online" through a PagueloFácil payment link, with a $3 (PA) or ₡1,500 (CR) discount. A paid order is exported to Dropi with `CON RECAUDO = NO`, which tells the courier not to collect anything.
+The default is cash on delivery: nobody pays anything when ordering, and the courier collects the total at the door. So the order record is the product. If the total in it is wrong, the courier collects the wrong amount. If the phone or address is wrong, the package comes back and the shipping is lost. There is also "pay now online" through a PagueloFácil payment link, with a $3 (PA) or ₡1,500 (CR) discount. A paid order is exported to Dropi with `CON RECAUDO = NO`, which tells the courier not to collect anything.
 
 Money is lost when:
 
@@ -48,7 +48,7 @@ Likelihood and impact are my judgment from reading the code, not measured.
 - The production setup: nginx, HTTPS, the prefix mode (`PUBLIC_PREFIX=/tienda`), `COOKIE_SECURE`.
 - Browser autofill filling the hidden honeypot field (`website`). If it happened, the order would be dropped silently while the customer sees "Pedido recibido". I could not make Chromium autofill it on purpose, so it is listed here instead of tested.
 - Load, concurrency between several server processes (the limits live in memory of one process), and real carrier-grade NAT.
-- Safari and Firefox. Most traffic is mobile, so the second project is a Pixel 7 viewport in Chromium, not a real phone browser.
+- Safari and Firefox. The store is designed for phones first, so the second project is a Pixel 7 viewport in Chromium, not a real phone browser.
 - Visual layout and accessibility beyond what the locators need (labels, roles, accessible descriptions).
 
 ## Test data and environment
