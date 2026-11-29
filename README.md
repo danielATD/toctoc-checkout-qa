@@ -1,5 +1,7 @@
 # toctoc-checkout-qa
 
+[![ci](https://github.com/danielATD/toctoc-checkout-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/danielATD/toctoc-checkout-qa/actions/workflows/ci.yml)
+
 Tests for the checkout of [Toc Toc](https://eltoctoc.com), my online store for Panamá and Costa Rica. Customers order on the site and pay in cash when the package arrives, or pay online with a card through a payment link. A dropshipping supplier (Dropi) ships the orders. The store went live in November 2026.
 
 The store is cash on delivery first, so the order record is what gets shipped and collected. A wrong total, a phone the courier cannot call or an order that never got saved is money lost. This suite tries to catch that before a change goes live. It runs the real store code locally, against a temporary database and a payment simulator. It never touches the live site.
