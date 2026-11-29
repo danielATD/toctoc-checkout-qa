@@ -53,7 +53,7 @@ const order = (tel: string, pago = 'online') => ({
 });
 const serverLog = () => fs.readFileSync(path.join(LOG_DIR, 'server-a.log'), 'utf8');
 
-// ---- BUG-001 ----
+// ---- BUG-001 (fixed in the store; this now shows the second order is not paid) ----
 say('# Order A is paid once. Its Oper is then sent in the return call of order B (same amount, never paid).\n');
 const a = await call('POST', '/api/pedido', order('60770001'));
 const code = new URL(a.json.pago.url, BASE_A).searchParams.get('code')!;
@@ -63,7 +63,7 @@ await call('POST', '/api/pago/retorno', { pedido: a.json.pedido.numero, t: a.jso
 const b = await call('POST', '/api/pedido', order('60770002'));
 const rb = await call('POST', '/api/pago/retorno', { pedido: b.json.pedido.numero, t: b.json.pago.token, params: { Estado: 'Aprobada', Oper: q.Oper, TotalPagado: q.TotalPagado } });
 say(`Result: order ${b.json.pedido.numero} estado_pago = ${rb.json.pedido.estado_pago} (the simulator only has one approved operation, ${q.Oper}, created for ${a.json.pedido.numero})`);
-save('BUG-001-api-trace.txt');
+save('BUG-001-api-trace-after-fix.txt'); // BUG-001 is fixed: the original trace (commit 92c8b96) is kept as it was
 
 // ---- BUG-002 ----
 say('# Online order whose payment is "verificando", switched to cash on delivery, then the gateway confirms it.\n');

@@ -92,16 +92,26 @@ test('Costa Rica: the simulated gateway is asked for USD and the order ends paid
   expect(r.json.pedido.total_fmt).toBe('₡16.400');
 });
 
-// BUG-001: the verification only checks that the operation exists, is approved and has the same amount.
-// It does not check that the operation belongs to this order, so one payment can mark several orders paid.
+// BUG-001 (fixed in the store, kept as a regression test): the verification only checked that the operation
+// existed, was approved and had the same amount, so one payment could mark several orders paid.
 test('one approved payment cannot mark a second order as paid', { annotation: { type: 'issue', description: 'docs/bugs/BUG-001-payment-reused-across-orders.md' } }, async ({ request, phone }) => {
-  test.fail(true, 'BUG-001: the second order ends up "pagado"');
   const first = await onlineOrder(request, phone());
   const paid = await mockPay(request, first.url, true);
   await payAction(request, 'retorno', { pedido: first.numero, t: first.token, params: paid });
   const second = await onlineOrder(request, phone()); // same items, same amount, never paid
   const { json } = await payAction(request, 'retorno', { pedido: second.numero, t: second.token, params: { ...paid, PARM_1: second.numero } });
   expect(json.pedido.estado_pago).not.toBe('pagado');
+});
+
+// Same defect, other order of events: the unpaid order claims the operation before the paid order's own return call.
+test('an unpaid order cannot claim the operation before the paid order does', { annotation: { type: 'issue', description: 'docs/bugs/BUG-001-payment-reused-across-orders.md' } }, async ({ request, phone }) => {
+  const first = await onlineOrder(request, phone());
+  const second = await onlineOrder(request, phone());
+  const paid = await mockPay(request, first.url, true);
+  const early = await payAction(request, 'retorno', { pedido: second.numero, t: second.token, params: { ...paid, PARM_1: second.numero } });
+  expect(early.json.pedido.estado_pago).not.toBe('pagado');
+  const own = await payAction(request, 'retorno', { pedido: first.numero, t: first.token, params: paid });
+  expect(own.json.pedido.estado_pago).toBe('pagado');
 });
 
 // BUG-002: an order whose payment is being verified can be switched to cash on delivery. If the gateway then

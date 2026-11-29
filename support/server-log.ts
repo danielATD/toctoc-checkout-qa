@@ -33,6 +33,7 @@ export const EXPECTED_STDERR: { pattern: RegExp; why: string }[] = [
   { pattern: /^\[admin\] login fallido desde /, why: 'admin test with a wrong token' },
   { pattern: /^\[pf-webhook\] sin pedido reconocible$/, why: 'payment webhook test without an order number' },
   { pattern: /^\[pf-webhook\] (PA|CR)-\d+: (status distinto de 1|operationType no es un cobro|totalPay no coincide)$/, why: 'payment webhook tests with a bad body' },
+  { pattern: /^\[pago\] (PA|CR)-\d+: (el retorno trae una operación que ya pagó el pedido|tenía anotada la operación del pedido) (PA|CR)-\d+$/, why: 'BUG-001 regression tests reuse an operation on a second order' },
   { pattern: /^\[error\] URIError: URI malformed/, why: 'BUG-004: malformed %-escape in the webhook path crashes the handler (500)' },
 ];
 
