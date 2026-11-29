@@ -1,0 +1,892 @@
+{
+  "info": {
+    "name": "Toc Toc store API",
+    "description": "Orders, stock, simulated online payment, payment webhook and admin export. Runs against a local server started by scripts/run-newman.ts (PF_MOCK=1). Every request sends its own X-Real-IP because the server runs with TRUST_PROXY=1 and limits orders per IP.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// A different client IP and phone for every request (6 orders per IP every 10 min, 3 per phone a day).",
+          "const n = Number(pm.collectionVariables.get('n') || 0) + 1;",
+          "pm.collectionVariables.set('n', n);",
+          "pm.variables.set('ip', '10.250.' + Math.floor(n / 250) + '.' + ((n % 250) + 1));",
+          "pm.variables.set('phone', '6990' + String(n).padStart(4, '0'));",
+          "pm.variables.set('phoneCr', '8990' + String(n).padStart(4, '0'));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Health and stock",
+      "item": [
+        {
+          "name": "GET /api/salud",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/salud"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 and ok:true', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.eql({ ok: true });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/stock?pais=pa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/stock?pais=pa"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('200, stock control on', () => { pm.response.to.have.status(200); pm.expect(j.control).to.equal(true); });",
+                  "pm.test('stock 0, stock 2 and missing products are sold out', () => {",
+                  "  pm.expect(j.agotados).to.include.members(['pa-5872', 'pa-9056', 'pa-5737']);",
+                  "});",
+                  "pm.test('stock exactly 3 is still for sale', () => pm.expect(j.agotados).to.not.include('pa-2539'));",
+                  "pm.test('cached for 5 minutes', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('public, max-age=300'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/stock?pais=mx (unknown country)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/stock?pais=mx"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "POST /api/pedido, 2 projectors with a fake price",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedido",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"pa\",\n  \"origen\": \"carrito\",\n  \"pago\": \"cod\",\n  \"items\": [\n    {\n      \"id\": \"pa-11378\",\n      \"qty\": 2,\n      \"price\": 0.01\n    }\n  ],\n  \"cliente\": {\n    \"nombre\": \"Prueba\",\n    \"apellido\": \"Postman\",\n    \"telefono\": \"{{phone}}\"\n  },\n  \"entrega\": {\n    \"provincia_id\": 1,\n    \"ciudad_id\": 497,\n    \"district_id\": null,\n    \"direccion\": \"Calle 50, edificio de prueba, apto 4B\",\n    \"referencias\": \"PRUEBA POSTMAN\"\n  },\n  \"notas\": \"\",\n  \"website\": \"\",\n  \"total\": 0.01,\n  \"descuento\": 40\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('200 and an order number', () => { pm.response.to.have.status(200); pm.expect(j.pedido.numero).to.match(/^PA-\\d+$/); });",
+                  "pm.test('server price wins: 2 for $49.99, not $0.01', () => pm.expect(j.pedido.total).to.equal(49.99));",
+                  "pm.collectionVariables.set('codOrder', j.pedido.numero);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pedido, invalid phone",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedido",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"pa\",\n  \"origen\": \"carrito\",\n  \"pago\": \"cod\",\n  \"items\": [\n    {\n      \"id\": \"pa-11378\",\n      \"qty\": 2,\n      \"price\": 0.01\n    }\n  ],\n  \"cliente\": {\n    \"nombre\": \"Prueba\",\n    \"apellido\": \"Postman\",\n    \"telefono\": \"71234567\"\n  },\n  \"entrega\": {\n    \"provincia_id\": 1,\n    \"ciudad_id\": 497,\n    \"district_id\": null,\n    \"direccion\": \"Calle 50, edificio de prueba, apto 4B\",\n    \"referencias\": \"PRUEBA POSTMAN\"\n  },\n  \"notas\": \"\",\n  \"website\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 with an error for telefono', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "  pm.expect(pm.response.json().errores).to.have.property('telefono');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pedido, quantity 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedido",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"pa\",\n  \"origen\": \"carrito\",\n  \"pago\": \"cod\",\n  \"items\": [\n    {\n      \"id\": \"pa-11378\",\n      \"qty\": 0\n    }\n  ],\n  \"cliente\": {\n    \"nombre\": \"Prueba\",\n    \"apellido\": \"Postman\",\n    \"telefono\": \"{{phone}}\"\n  },\n  \"entrega\": {\n    \"provincia_id\": 1,\n    \"ciudad_id\": 497,\n    \"district_id\": null,\n    \"direccion\": \"Calle 50, edificio de prueba, apto 4B\",\n    \"referencias\": \"PRUEBA POSTMAN\"\n  },\n  \"notas\": \"\",\n  \"website\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Cantidad inválida', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().error).to.equal('Cantidad inválida.'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pedido, product that does not exist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedido",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"pa\",\n  \"origen\": \"carrito\",\n  \"pago\": \"cod\",\n  \"items\": [\n    {\n      \"id\": \"pa-000000\",\n      \"qty\": 1\n    }\n  ],\n  \"cliente\": {\n    \"nombre\": \"Prueba\",\n    \"apellido\": \"Postman\",\n    \"telefono\": \"{{phone}}\"\n  },\n  \"entrega\": {\n    \"provincia_id\": 1,\n    \"ciudad_id\": 497,\n    \"district_id\": null,\n    \"direccion\": \"Calle 50, edificio de prueba, apto 4B\",\n    \"referencias\": \"PRUEBA POSTMAN\"\n  },\n  \"notas\": \"\",\n  \"website\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pedido, sold-out product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedido",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"pa\",\n  \"origen\": \"carrito\",\n  \"pago\": \"cod\",\n  \"items\": [\n    {\n      \"id\": \"pa-5872\",\n      \"qty\": 1\n    }\n  ],\n  \"cliente\": {\n    \"nombre\": \"Prueba\",\n    \"apellido\": \"Postman\",\n    \"telefono\": \"{{phone}}\"\n  },\n  \"entrega\": {\n    \"provincia_id\": 1,\n    \"ciudad_id\": 497,\n    \"district_id\": null,\n    \"direccion\": \"Calle 50, edificio de prueba, apto 4B\",\n    \"referencias\": \"PRUEBA POSTMAN\"\n  },\n  \"notas\": \"\",\n  \"website\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 with the id in agotados', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().agotados).to.eql(['pa-5872']); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pedido, form-encoded body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedido",
+            "body": {
+              "mode": "raw",
+              "raw": "pais=pa"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('415', () => pm.response.to.have.status(415));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pedido, Costa Rica in colones",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedido",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"cr\",\n  \"origen\": \"carrito\",\n  \"pago\": \"cod\",\n  \"items\": [\n    {\n      \"id\": \"cr-2665\",\n      \"qty\": 2\n    }\n  ],\n  \"cliente\": {\n    \"nombre\": \"Prueba\",\n    \"apellido\": \"Postman\",\n    \"telefono\": \"{{phoneCr}}\"\n  },\n  \"entrega\": {\n    \"provincia_id\": 2,\n    \"ciudad_id\": 497,\n    \"district_id\": 496,\n    \"direccion\": \"200 m norte de la iglesia, casa esquinera\"\n  },\n  \"notas\": \"\",\n  \"website\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('200, CRC', () => { pm.response.to.have.status(200); pm.expect(j.pedido.moneda).to.equal('CRC'); });",
+                  "pm.test('2 for 32900 colones, no decimals', () => { pm.expect(j.pedido.total).to.equal(32900); pm.expect(j.pedido.total_fmt).to.equal('₡32.900'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Online payment (simulator)",
+      "item": [
+        {
+          "name": "POST /api/pedido, pay online",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedido",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"pa\",\n  \"origen\": \"carrito\",\n  \"pago\": \"online\",\n  \"items\": [\n    {\n      \"id\": \"pa-11378\",\n      \"qty\": 1\n    }\n  ],\n  \"cliente\": {\n    \"nombre\": \"Prueba\",\n    \"apellido\": \"Postman\",\n    \"telefono\": \"{{phone}}\"\n  },\n  \"entrega\": {\n    \"provincia_id\": 1,\n    \"ciudad_id\": 497,\n    \"district_id\": null,\n    \"direccion\": \"Calle 50, edificio de prueba, apto 4B\",\n    \"referencias\": \"PRUEBA POSTMAN\"\n  },\n  \"notas\": \"\",\n  \"website\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('200, online, $3 discount applied by the server', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(j.pago.metodo).to.equal('online');",
+                  "  pm.expect(j.pedido.cobro_usd_fmt).to.equal('$26.99');",
+                  "});",
+                  "pm.test('simulated payment link', () => pm.expect(j.pago.url).to.match(/\\/pf-mock\\/pagar\\/\\?code=LK-MOCK/));",
+                  "pm.collectionVariables.set('payOrder', j.pedido.numero);",
+                  "pm.collectionVariables.set('payToken', j.pago.token);",
+                  "pm.collectionVariables.set('payCode', j.pago.url.split('code=')[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /pf-mock/pagar/ approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              }
+            ],
+            "url": "{{baseUrl}}/pf-mock/pagar/",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "code",
+                  "value": "{{payCode}}"
+                },
+                {
+                  "key": "accion",
+                  "value": "aprobar"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('303 back to the store', () => pm.response.to.have.status(303));",
+                  "const loc = pm.response.headers.get('Location');",
+                  "const q = {};",
+                  "loc.split('?')[1].split('&').forEach((kv) => { const [k, v] = kv.split('='); q[decodeURIComponent(k)] = decodeURIComponent((v || '').replace(/\\+/g, ' ')); });",
+                  "pm.test('the gateway says Aprobada for $26.99', () => { pm.expect(q.Estado).to.equal('Aprobada'); pm.expect(q.TotalPagado).to.equal('26.99'); });",
+                  "pm.collectionVariables.set('payParams', JSON.stringify(q));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/pago/retorno with the gateway parameters",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pago/retorno",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"pedido\": \"{{payOrder}}\", \"t\": \"{{payToken}}\", \"params\": {{payParams}} }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('verified with the gateway and marked paid', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().pedido.estado_pago).to.equal('pagado');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pago/retorno without the token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pago/retorno",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"pedido\": \"{{payOrder}}\", \"t\": \"\", \"params\": {} }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pedido, second online order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedido",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"pa\",\n  \"origen\": \"carrito\",\n  \"pago\": \"online\",\n  \"items\": [\n    {\n      \"id\": \"pa-11378\",\n      \"qty\": 1\n    }\n  ],\n  \"cliente\": {\n    \"nombre\": \"Prueba\",\n    \"apellido\": \"Postman\",\n    \"telefono\": \"{{phone}}\"\n  },\n  \"entrega\": {\n    \"provincia_id\": 1,\n    \"ciudad_id\": 497,\n    \"district_id\": null,\n    \"direccion\": \"Calle 50, edificio de prueba, apto 4B\",\n    \"referencias\": \"PRUEBA POSTMAN\"\n  },\n  \"notas\": \"\",\n  \"website\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('forgedOrder', j.pedido.numero);",
+                  "pm.collectionVariables.set('forgedToken', j.pago.token);",
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pago/retorno with a forged Aprobada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pago/retorno",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"pedido\": \"{{forgedOrder}}\", \"t\": \"{{forgedToken}}\", \"params\": { \"Estado\": \"Aprobada\", \"TotalPagado\": \"26.99\", \"Oper\": \"FORGED-1\" } }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the return URL alone does not mark it paid', () => {",
+                  "  pm.expect(pm.response.json().pedido.estado_pago).to.equal('verificando');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Payment webhook",
+      "item": [
+        {
+          "name": "POST /api/pf/webhook/<wrong secret>",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pf/webhook/not-the-secret",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"status\": 1, \"operationType\": \"AUTH_CAPTURE\", \"totalPay\": \"26.99\", \"PARM_1\": \"{{forgedOrder}}\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pf/webhook/<secret>, wrong amount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pf/webhook/{{pfWebhookSecret}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"status\": 1, \"operationType\": \"AUTH_CAPTURE\", \"totalPay\": \"26.98\", \"codOper\": \"PM-1\", \"PARM_1\": \"{{forgedOrder}}\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('not accepted', () => pm.expect(pm.response.json()).to.eql({ ok: false, reason: 'totalPay no coincide' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pf/webhook/<secret>, valid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pf/webhook/{{pfWebhookSecret}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"status\": 1, \"operationType\": \"AUTH_CAPTURE\", \"totalPay\": \"26.99\", \"codOper\": \"PM-1\", \"PARM_1\": \"{{forgedOrder}}\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('accepted', () => pm.expect(pm.response.json()).to.eql({ ok: true }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pf/webhook/<secret>, same notification again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pf/webhook/{{pfWebhookSecret}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"status\": 1, \"operationType\": \"AUTH_CAPTURE\", \"totalPay\": \"26.99\", \"codOper\": \"PM-1\", \"PARM_1\": \"{{forgedOrder}}\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('idempotent', () => pm.expect(pm.response.json()).to.eql({ ok: true, ya: true }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/pago/estado after the webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pago/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"pedido\": \"{{forgedOrder}}\", \"t\": \"{{forgedToken}}\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('paid', () => pm.expect(pm.response.json().pedido.estado_pago).to.equal('pagado'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "GET /admin/pedidos.csv without a session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/pedidos.csv"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /admin/login, wrong token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "token",
+                  "value": "wrong-token-wrong-token-wrong"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 and no cookie', () => { pm.response.to.have.status(401); pm.expect(pm.response.headers.get('Set-Cookie')).to.be.undefined; });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /admin/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('303 with an HttpOnly, SameSite=Strict cookie', () => {",
+                  "  pm.response.to.have.status(303);",
+                  "  pm.expect(pm.response.headers.get('Set-Cookie')).to.match(/^adm=.+HttpOnly; SameSite=Strict/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/pedidos.csv",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Real-IP",
+                "value": "{{ip}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/pedidos.csv?pruebas=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 CSV', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Content-Type')).to.equal('text/csv; charset=utf-8'); });",
+                  "// cells can be quoted and contain commas (addresses), so split them properly",
+                  "function cells(line) {",
+                  "  const out = []; let cur = ''; let q = false;",
+                  "  for (let i = 0; i < line.length; i++) {",
+                  "    const ch = line[i];",
+                  "    if (q) { if (ch === '\"' && line[i + 1] === '\"') { cur += '\"'; i++; } else if (ch === '\"') q = false; else cur += ch; }",
+                  "    else if (ch === '\"') q = true; else if (ch === ',') { out.push(cur); cur = ''; } else cur += ch;",
+                  "  }",
+                  "  out.push(cur); return out;",
+                  "}",
+                  "const lines = pm.response.text().replace(/^\\uFEFF/, '').split('\\r\\n');",
+                  "const head = cells(lines[0]);",
+                  "const row = lines.map(cells).find((r) => r[0] === pm.collectionVariables.get('codOrder'));",
+                  "pm.test('the first order is there with the server total', () => {",
+                  "  pm.expect(row, 'row for ' + pm.collectionVariables.get('codOrder')).to.be.an('array');",
+                  "  pm.expect(row[head.indexOf('total')]).to.equal('49.99');",
+                  "  pm.expect(row[head.indexOf('cantidades')]).to.equal('2');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "n",
+      "value": "0"
+    }
+  ]
+}
