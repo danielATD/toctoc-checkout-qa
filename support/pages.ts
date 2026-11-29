@@ -20,6 +20,13 @@ export class ProductPage {
   offer(qty: number): Locator {
     return this.page.getByRole('radio', { name: new RegExp(`^${qty} unidad(es)?\\b`) });
   }
+  /**
+   * Title, price, offers and buttons. This block has no landmark or label of its own, and related products
+   * below repeat the same texts ("Antes $49.99", "-40%"), so it is reached as the parent of the <h1>.
+   */
+  info(): Locator {
+    return this.page.getByRole('heading', { level: 1 }).locator('..');
+  }
   /** The main price under the title. The price has a visually hidden "Precio" label in front of it. */
   price(): Locator {
     return this.page.getByText(/^Precio [$₡]/).first();
