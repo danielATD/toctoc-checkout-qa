@@ -1,4 +1,4 @@
-# Notes on the use of AI in this suite
+# Notes on the use of AI in this suite in this suite
 
 ## How it was used
 
