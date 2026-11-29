@@ -1,0 +1,72 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the tests
+        uses: actions/checkout@v4
+
+      - name: Read the app commit from app.lock
+        id: lock
+        run: echo "sha=$(tr -d '[:space:]' < app.lock)" >> "$GITHUB_OUTPUT"
+
+      # The store is a private repo. APP_DEPLOY_KEY is a read-only deploy key added to danielATD/tienda-dropi.
+      - name: Check out the store at that commit
+        uses: actions/checkout@v4
+        with:
+          repository: danielATD/tienda-dropi
+          ref: ${{ steps.lock.outputs.sha }}
+          ssh-key: ${{ secrets.APP_DEPLOY_KEY }}
+          path: .app
+          persist-credentials: false
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      # build.js makes 400 px thumbnails of every product photo (about 40 s the first time) and keeps them in .cache
+      - name: Cache the store's thumbnails
+        uses: actions/cache@v4
+        with:
+          path: .app/.cache
+          key: thumbs-${{ steps.lock.outputs.sha }}
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Playwright (API, desktop, mobile, server log)
+        run: npm test
+
+      - name: Postman collection with Newman
+        if: success() || failure()
+        run: npm run test:postman
+
+      - name: Upload report, traces and server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+            logs/
+            newman/
+          retention-days: 14
+          if-no-files-found: ignore

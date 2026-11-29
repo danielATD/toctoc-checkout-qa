@@ -14,7 +14,8 @@
     "test:postman": "node --disable-warning=ExperimentalWarning scripts/run-newman.ts",
     "mutations": "node --disable-warning=ExperimentalWarning scripts/mutations.ts",
     "app:fetch": "bash scripts/fetch-app.sh",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "repro": "node --disable-warning=ExperimentalWarning scripts/repro-bugs.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
