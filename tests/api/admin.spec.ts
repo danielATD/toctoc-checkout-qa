@@ -2,6 +2,7 @@
 import { apiTest as test, expect } from '../../support/fixtures.ts';
 import { adminLogin, exportedOrder, mockPay, paOrder, payAction, postOrder } from '../../support/api.ts';
 import { PROJECTOR } from '../../support/catalog.ts';
+import { readSheet } from '../../support/xlsx.ts';
 
 test.describe('without a session', () => {
   test('/admin shows only the login form', async ({ request, phone }) => {
@@ -107,6 +108,31 @@ test.describe('with a session', () => {
     const nums = (await request.get('/admin/dropi.xlsx?pais=pa&pruebas=1')).headers()['x-dropi-numeros']?.split(',') ?? [];
     expect(nums).toContain(paidOrder.json.pedido.numero);
     expect(nums).not.toContain(unpaid.json.pedido.numero);
+  });
+
+  test('customer text with HTML is shown as text in the admin page', async ({ request, phone }) => {
+    const body = paOrder(phone(), [{ id: PROJECTOR.id, qty: 1 }]);
+    body.cliente = { nombre: '<img src=x onerror=alert(1)>', apellido: 'QA', telefono: phone() };
+    const { json } = await postOrder(request, body);
+    const html = await (await request.get(`/admin?q=${json.pedido.numero}&pruebas=1`)).text();
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(html).not.toContain('<img src=x');
+  });
+
+  // Added after mutation M10 (Excel always says SI) went unnoticed: the earlier tests only read the header with the order numbers.
+  test('Dropi Excel: CON RECAUDO is SI for cash on delivery and NO for paid online orders, with what was charged', async ({ request, phone }) => {
+    const cod = await postOrder(request, paOrder(phone(), [{ id: PROJECTOR.id, qty: 1 }]));
+    const online = await postOrder(request, paOrder(phone(), [{ id: PROJECTOR.id, qty: 1 }], { pago: 'online' }));
+    const params = await mockPay(request, online.json.pago.url, true);
+    await payAction(request, 'retorno', { pedido: online.json.pedido.numero, t: online.json.pago.token, params });
+    for (const o of [cod, online]) {
+      const id = Number(o.json.pedido.numero.split('-')[1]) - 1000;
+      await request.post('/admin/api/estado', { data: { id, estado: 'confirmado' }, headers: { 'X-Admin': '1' } });
+    }
+    const rows = readSheet(await (await request.get('/admin/dropi.xlsx?pais=pa&pruebas=1')).body());
+    const row = (numero: string) => rows.find((r) => r.NOTA.startsWith(numero));
+    expect(row(cod.json.pedido.numero)).toMatchObject({ 'CON RECAUDO': 'SI', 'PRECIO TOTAL (SIN PUNTOS NI COMAS)': '29.99', 'ID DE PRODUCTO': String(PROJECTOR.dropiId), CANTIDAD: '1' });
+    expect(row(online.json.pedido.numero)).toMatchObject({ 'CON RECAUDO': 'NO', 'PRECIO TOTAL (SIN PUNTOS NI COMAS)': '26.99' });
   });
 
   test('the admin page sends no-store, DENY and a CSP', async ({ request }) => {
