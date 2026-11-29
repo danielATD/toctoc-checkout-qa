@@ -19,7 +19,8 @@ test('/api/stock lists stock 0, stock 2 and missing products as sold out, and st
   expect(body.control).toBe(true);
   expect([...body.agotados].sort()).toEqual([NOT_IN_STOCK_FILE.id, SOLD_OUT_ZERO.id, SOLD_OUT_TWO.id].sort());
   expect(body.agotados).not.toContain(STOCK_EXACTLY_THREE.id);
-  expect(JSON.stringify(body)).not.toMatch(/"50"|:50\b/); // quantities are not published
+  // quantities are not published: only these fields come back
+  expect(Object.keys(body).sort()).toEqual(['actualizado', 'agotados', 'control', 'ok', 'pais']);
 });
 
 test('without a stock file everything is for sale', async ({ request }) => {
