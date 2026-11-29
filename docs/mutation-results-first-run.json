@@ -1,0 +1,479 @@
+{
+  "ranAt": "2026-11-29T19:26:02.638Z",
+  "appCommit": "92c8b966fa775b6cc8e05f3bcb7207f34a8cb6eb",
+  "results": [
+    {
+      "id": "baseline",
+      "title": "No fault (the copy must pass)",
+      "where": "",
+      "playwright": {
+        "failed": [],
+        "passed": 198,
+        "seconds": 63
+      },
+      "newman": {
+        "failed": false,
+        "seconds": 2.4
+      }
+    },
+    {
+      "id": "M1",
+      "title": "Server uses the price sent by the browser",
+      "where": "server.js:357",
+      "playwright": {
+        "failed": [
+          {
+            "project": "api",
+            "title": "the server does not trust prices from the client > price, total and discount fields in the request are ignored",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "the server does not trust prices from the client > what the admin export shows is what the server computed",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "order webhook (outgoing) > every new order is posted with a valid HMAC signature and the server-computed total",
+            "file": "api/webhooks.spec.ts"
+          }
+        ],
+        "passed": 193,
+        "seconds": 66.2
+      },
+      "newman": {
+        "failed": true,
+        "seconds": 2.5
+      }
+    },
+    {
+      "id": "M2",
+      "title": "2-unit offers are ignored (browser and server, shared pricing.js)",
+      "where": "lib/pricing.js:23",
+      "playwright": {
+        "failed": [
+          {
+            "project": "api",
+            "title": "with a session > the CSV export has the order with the fields Dropi needs",
+            "file": "api/admin.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "quantity offers (server A, promo on) > 2 x projector costs 4999 cents",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "quantity offers (server A, promo on) > 3 x projector costs 7998 cents",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "quantity offers (server A, promo on) > 4 x projector costs 9998 cents",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "quantity offers (server A, promo on) > two products, each with its own offer, add up",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "quantity offers (server A, promo on) > the same product in two lines is merged before the offer is applied",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "the server does not trust prices from the client > price, total and discount fields in the request are ignored",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "the server does not trust prices from the client > what the admin export shows is what the server computed",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "after the promo (server B, NOW_OVERRIDE after 2026-12-26) > the 2-unit offer uses its regular price, not the promo one",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "Costa Rica (colones, no decimals) > totals are whole colones and formatted with a dot for thousands",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "Costa Rica (colones, no decimals) > 3 cameras = offer of 2 + 1 unit",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "order webhook (outgoing) > every new order is posted with a valid HMAC signature and the server-computed total",
+            "file": "api/webhooks.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "2-unit offer: product page, cart, checkout and stored order all say $49.99",
+            "file": "e2e/cart-and-totals.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "2-unit offer: product page, cart, checkout and stored order all say $49.99",
+            "file": "e2e/cart-and-totals.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "changing the quantity in the cart switches between unit price and offer",
+            "file": "e2e/cart-and-totals.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "changing the quantity in the cart switches between unit price and offer",
+            "file": "e2e/cart-and-totals.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "the cart survives a reload and is shared by the pages of the same country",
+            "file": "e2e/cart-and-totals.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "the cart survives a reload and is shared by the pages of the same country",
+            "file": "e2e/cart-and-totals.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "editing quantities on the checkout updates the total and the button",
+            "file": "e2e/cart-and-totals.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "editing quantities on the checkout updates the total and the button",
+            "file": "e2e/cart-and-totals.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "pay online shows the $3 discount and the button total matches",
+            "file": "e2e/cart-and-totals.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "pay online shows the $3 discount and the button total matches",
+            "file": "e2e/cart-and-totals.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "buy now with the 2-unit offer, pay on delivery, see it in the admin",
+            "file": "e2e/cash-on-delivery.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "buy now with the 2-unit offer, pay on delivery, see it in the admin",
+            "file": "e2e/cash-on-delivery.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "mobile: the sticky \"Pedir ahora\" bar keeps the chosen offer",
+            "file": "e2e/checkout-errors.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "2-unit offer in colones, from product page to stored order, with district",
+            "file": "e2e/costa-rica.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "2-unit offer in colones, from product page to stored order, with district",
+            "file": "e2e/costa-rica.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "the page is open when the promo ends > prices switch to regular without a reload, and the order is charged regular",
+            "file": "e2e/promo.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "the page is open when the promo ends > prices switch to regular without a reload, and the order is charged regular",
+            "file": "e2e/promo.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "after the promo, on a fresh page > no strike-through, no discount badge, regular offer",
+            "file": "e2e/promo.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "after the promo, on a fresh page > no strike-through, no discount badge, regular offer",
+            "file": "e2e/promo.spec.ts"
+          }
+        ],
+        "passed": 165,
+        "seconds": 93.5
+      },
+      "newman": {
+        "failed": true,
+        "seconds": 2.1
+      }
+    },
+    {
+      "id": "M3",
+      "title": "Promo never ends on the server",
+      "where": "lib/catalog.js:170",
+      "playwright": {
+        "failed": [
+          {
+            "project": "api",
+            "title": "after the promo (server B, NOW_OVERRIDE after 2026-12-26) > one unit is charged at the regular price",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "after the promo (server B, NOW_OVERRIDE after 2026-12-26) > the 2-unit offer uses its regular price, not the promo one",
+            "file": "api/order-pricing.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "the page is open when the promo ends > prices switch to regular without a reload, and the order is charged regular",
+            "file": "e2e/promo.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "the page is open when the promo ends > prices switch to regular without a reload, and the order is charged regular",
+            "file": "e2e/promo.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "browser clock still in the promo, server already past it > the server charges the regular price and the thank-you page says so",
+            "file": "e2e/promo.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "browser clock still in the promo, server already past it > the server charges the regular price and the thank-you page says so",
+            "file": "e2e/promo.spec.ts"
+          }
+        ],
+        "passed": 190,
+        "seconds": 74.4
+      },
+      "newman": {
+        "failed": false,
+        "seconds": 2.1
+      }
+    },
+    {
+      "id": "M4",
+      "title": "Promo never ends in the browser (open page keeps promo prices)",
+      "where": "src/app.js:586",
+      "playwright": {
+        "failed": [
+          {
+            "project": "desktop-chromium",
+            "title": "the page is open when the promo ends > prices switch to regular without a reload, and the order is charged regular",
+            "file": "e2e/promo.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "the page is open when the promo ends > prices switch to regular without a reload, and the order is charged regular",
+            "file": "e2e/promo.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "after the promo, on a fresh page > no strike-through, no discount badge, regular offer",
+            "file": "e2e/promo.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "after the promo, on a fresh page > no strike-through, no discount badge, regular offer",
+            "file": "e2e/promo.spec.ts"
+          }
+        ],
+        "passed": 192,
+        "seconds": 70.8
+      },
+      "newman": {
+        "failed": false,
+        "seconds": 2.1
+      }
+    },
+    {
+      "id": "M5",
+      "title": "Server accepts any phone number",
+      "where": "server.js:373",
+      "playwright": {
+        "failed": [
+          {
+            "project": "api",
+            "title": "phone numbers > PA \"71234567\" is rejected",
+            "file": "api/order-validation.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "phone numbers > PA \"612345678\" is rejected",
+            "file": "api/order-validation.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "phone numbers > PA \"1234567\" is rejected",
+            "file": "api/order-validation.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "phone numbers > CR \"98123456\" is rejected",
+            "file": "api/order-validation.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "phone numbers > CR \"12345678\" is rejected",
+            "file": "api/order-validation.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "phone numbers > CR \"8812345\" is rejected",
+            "file": "api/order-validation.spec.ts"
+          }
+        ],
+        "passed": 190,
+        "seconds": 72.5
+      },
+      "newman": {
+        "failed": true,
+        "seconds": 2.3
+      }
+    },
+    {
+      "id": "M6",
+      "title": "Server lets sold-out products through",
+      "where": "server.js:346",
+      "playwright": {
+        "failed": [
+          {
+            "project": "api",
+            "title": "the server rejects sold-out products even if the browser lets them through > pa-5872 gets 409 with the id in \"agotados\"",
+            "file": "api/stock-and-health.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "the server rejects sold-out products even if the browser lets them through > pa-9056 gets 409 with the id in \"agotados\"",
+            "file": "api/stock-and-health.spec.ts"
+          },
+          {
+            "project": "api",
+            "title": "the server rejects sold-out products even if the browser lets them through > pa-5737 gets 409 with the id in \"agotados\"",
+            "file": "api/stock-and-health.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "if the browser has a stale stock list, the server answer (409) removes the item",
+            "file": "e2e/stock.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "if the browser has a stale stock list, the server answer (409) removes the item",
+            "file": "e2e/stock.spec.ts"
+          }
+        ],
+        "passed": 191,
+        "seconds": 70.9
+      },
+      "newman": {
+        "failed": true,
+        "seconds": 2.3
+      }
+    },
+    {
+      "id": "M7",
+      "title": "Return URL with Estado=Aprobada marks the order paid without asking the gateway",
+      "where": "server.js:563",
+      "playwright": {
+        "failed": [
+          {
+            "project": "api",
+            "title": "a forged \"Aprobada\" in the return URL is not enough to mark it paid",
+            "file": "api/payment.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "a hand-made return URL with Estado=Aprobada does not show \"paid\"",
+            "file": "e2e/online-payment.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "a hand-made return URL with Estado=Aprobada does not show \"paid\"",
+            "file": "e2e/online-payment.spec.ts"
+          }
+        ],
+        "passed": 193,
+        "seconds": 70.2
+      },
+      "newman": {
+        "failed": true,
+        "seconds": 2.4
+      }
+    },
+    {
+      "id": "M8",
+      "title": "Switching to cash on delivery keeps the online discount",
+      "where": "server.js:585",
+      "playwright": {
+        "failed": [
+          {
+            "project": "api",
+            "title": "after a decline the customer can switch to cash on delivery, without the discount",
+            "file": "api/payment.spec.ts"
+          },
+          {
+            "project": "desktop-chromium",
+            "title": "declined: the customer can switch to cash on delivery and pays the full price",
+            "file": "e2e/online-payment.spec.ts"
+          },
+          {
+            "project": "mobile-chromium",
+            "title": "declined: the customer can switch to cash on delivery and pays the full price",
+            "file": "e2e/online-payment.spec.ts"
+          }
+        ],
+        "passed": 193,
+        "seconds": 67
+      },
+      "newman": {
+        "failed": false,
+        "seconds": 3
+      }
+    },
+    {
+      "id": "M9",
+      "title": "Payment webhook does not check the amount",
+      "where": "lib/pagos.js:114",
+      "playwright": {
+        "failed": [
+          {
+            "project": "api",
+            "title": "PagueloFácil webhook > an amount one cent short does not mark the order paid",
+            "file": "api/webhooks.spec.ts"
+          }
+        ],
+        "passed": 195,
+        "seconds": 68.9
+      },
+      "newman": {
+        "failed": true,
+        "seconds": 3.8
+      }
+    },
+    {
+      "id": "M10",
+      "title": "Dropi Excel asks the courier to collect cash on orders already paid online",
+      "where": "server.js:916",
+      "playwright": {
+        "failed": [],
+        "passed": 198,
+        "seconds": 78.9
+      },
+      "newman": {
+        "failed": false,
+        "seconds": 2.8
+      }
+    }
+  ]
+}
