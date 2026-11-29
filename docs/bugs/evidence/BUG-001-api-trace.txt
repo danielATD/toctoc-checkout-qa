@@ -1,0 +1,31 @@
+Reproduced 2026-11-29T19:37:07.423Z against http://127.0.0.1:38347 (local, PF_MOCK=1), app commit 92c8b966fa775b6cc8e05f3bcb7207f34a8cb6eb
+
+# Order A is paid once. Its Oper is then sent in the return call of order B (same amount, never paid).
+
+> POST /api/pedido
+> {"pais":"pa","pago":"online","items":[{"id":"pa-11378","qty":1}],"cliente":{"nombre":"Prueba","apellido":"QA","telefono":"60770001"},"entrega":{"provincia_id":1,"ciudad_id":497,"direccion":"Calle 50, edificio de prueba"}}
+< HTTP 200
+< {"ok":true,"pedido":{"numero":"PA-1001","moneda":"USD","total":26.99,"total_fmt":"$26.99","event_id":"ecdc5e68-60f4-47bc-9868-d0f36c89b679","items":[{"id":"pa-11378","dropi_id":11378,"nombre":"Proyector navideño de luces giratorias","qty":1,"total_fmt":"$29.99"}],"metodo":"online","estado_pago":"pendiente","cobro_usd_fmt":"$26.99","descuento_fmt":"$3.00","telefono":"+507 60770001"},"pago":{"metodo":"online","estado":"pendiente","url":"/pf-mock/pagar/?code=LK-MOCK5B339227B40E","token":"c803c8344d3229143dbbc362385b3914"}}
+
+> POST /pf-mock/pagar/
+> code=LK-MOCK5B339227B40E&accion=aprobar
+< HTTP 303
+< Location: http://127.0.0.1:38347/pa/pago/retorno/?pedido=PA-1001&t=c803c8344d3229143dbbc362385b3914&TotalPagado=26.99&Fecha=29%2F11%2F2026&Hora=14%3A37.07&Tipo=VISA&Oper=MOCK-87727408EB&Usuario=Cliente+de+prueba&Email=prueba%40example.com&Estado=Aprobada&PARM_1=PA-1001
+< 
+
+> POST /api/pago/retorno
+> {"pedido":"PA-1001","t":"c803c8344d3229143dbbc362385b3914","params":{"pedido":"PA-1001","t":"c803c8344d3229143dbbc362385b3914","TotalPagado":"26.99","Fecha":"29/11/2026","Hora":"14:37.07","Tipo":"VISA","Oper":"MOCK-87727408EB","Usuario":"Cliente de prueba","Email":"prueba@example.com","Estado":"Aprobada","PARM_1":"PA-1001"}}
+< HTTP 200
+< {"ok":true,"pedido":{"numero":"PA-1001","moneda":"USD","total":26.99,"total_fmt":"$26.99","event_id":"ecdc5e68-60f4-47bc-9868-d0f36c89b679","items":[{"id":"pa-11378","dropi_id":11378,"nombre":"Proyector navideño de luces giratorias","qty":1,"total_fmt":"$29.99"}],"metodo":"online","estado_pago":"pagado","cobro_usd_fmt":"$26.99","descuento_fmt":"$3.00","telefono":"+507 60770001"}}
+
+> POST /api/pedido
+> {"pais":"pa","pago":"online","items":[{"id":"pa-11378","qty":1}],"cliente":{"nombre":"Prueba","apellido":"QA","telefono":"60770002"},"entrega":{"provincia_id":1,"ciudad_id":497,"direccion":"Calle 50, edificio de prueba"}}
+< HTTP 200
+< {"ok":true,"pedido":{"numero":"PA-1002","moneda":"USD","total":26.99,"total_fmt":"$26.99","event_id":"367a8900-6a91-4b3c-8c04-3b16434e638f","items":[{"id":"pa-11378","dropi_id":11378,"nombre":"Proyector navideño de luces giratorias","qty":1,"total_fmt":"$29.99"}],"metodo":"online","estado_pago":"pendiente","cobro_usd_fmt":"$26.99","descuento_fmt":"$3.00","telefono":"+507 60770002"},"pago":{"metodo":"online","estado":"pendiente","url":"/pf-mock/pagar/?code=LK-MOCKC3967487942C","token":"9d8757df6e0868f203df3eb2c4172c1b"}}
+
+> POST /api/pago/retorno
+> {"pedido":"PA-1002","t":"9d8757df6e0868f203df3eb2c4172c1b","params":{"Estado":"Aprobada","Oper":"MOCK-87727408EB","TotalPagado":"26.99"}}
+< HTTP 200
+< {"ok":true,"pedido":{"numero":"PA-1002","moneda":"USD","total":26.99,"total_fmt":"$26.99","event_id":"367a8900-6a91-4b3c-8c04-3b16434e638f","items":[{"id":"pa-11378","dropi_id":11378,"nombre":"Proyector navideño de luces giratorias","qty":1,"total_fmt":"$29.99"}],"metodo":"online","estado_pago":"pagado","cobro_usd_fmt":"$26.99","descuento_fmt":"$3.00","telefono":"+507 60770002"}}
+
+Result: order PA-1002 estado_pago = pagado (the simulator only has one approved operation, MOCK-87727408EB, created for PA-1001)

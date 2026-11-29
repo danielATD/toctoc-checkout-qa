@@ -1,0 +1,4 @@
+Reproduced 2026-11-29T19:37:09.937Z against http://127.0.0.1:38347 (local, PF_MOCK=1), app commit 92c8b966fa775b6cc8e05f3bcb7207f34a8cb6eb
+
+2026-12-15T10:00:00-05:00 (Panamá), browser date in UTC = 2026-12-15: notice visible = true
+2026-12-15T20:00:00-05:00 (Panamá), browser date in UTC = 2026-12-16: notice visible = false

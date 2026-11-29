@@ -1,0 +1,20 @@
+Reproduced 2026-11-29T19:37:07.848Z against http://127.0.0.1:38347 (local, PF_MOCK=1), app commit 92c8b966fa775b6cc8e05f3bcb7207f34a8cb6eb
+
+# Country check with keys every JavaScript object has.
+
+> GET /api/stock?pais=mx
+< HTTP 400
+< {"ok":false,"error":"País inválido"}
+
+> GET /api/stock?pais=constructor
+< HTTP 200
+< {"ok":true,"pais":"constructor","control":true,"agotados":[],"actualizado":"2026-11-29T19:37:06.429Z"}
+
+> GET /api/stock?pais=__proto__
+< HTTP 200
+< {"ok":true,"pais":"__proto__","control":true,"agotados":[],"actualizado":"2026-11-29T19:37:06.429Z"}
+
+> GET /api/stock?pais=toString
+< HTTP 200
+< {"ok":true,"pais":"toString","control":true,"agotados":[],"actualizado":"2026-11-29T19:37:06.429Z"}
+

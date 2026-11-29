@@ -1,0 +1,30 @@
+Reproduced 2026-11-29T19:37:07.490Z against http://127.0.0.1:38347 (local, PF_MOCK=1), app commit 92c8b966fa775b6cc8e05f3bcb7207f34a8cb6eb
+
+# Online order whose payment is "verificando", switched to cash on delivery, then the gateway confirms it.
+
+> POST /api/pedido
+> {"pais":"pa","pago":"online","items":[{"id":"pa-11378","qty":1}],"cliente":{"nombre":"Prueba","apellido":"QA","telefono":"60770003"},"entrega":{"provincia_id":1,"ciudad_id":497,"direccion":"Calle 50, edificio de prueba"}}
+< HTTP 200
+< {"ok":true,"pedido":{"numero":"PA-1003","moneda":"USD","total":26.99,"total_fmt":"$26.99","event_id":"0c40bc72-f46a-4e62-b0fb-e3de58903f48","items":[{"id":"pa-11378","dropi_id":11378,"nombre":"Proyector navideño de luces giratorias","qty":1,"total_fmt":"$29.99"}],"metodo":"online","estado_pago":"pendiente","cobro_usd_fmt":"$26.99","descuento_fmt":"$3.00","telefono":"+507 60770003"},"pago":{"metodo":"online","estado":"pendiente","url":"/pf-mock/pagar/?code=LK-MOCK27BB8FDE58E5","token":"e9838a397e11c49e1bd43486298a35e6"}}
+
+> POST /api/pago/retorno
+> {"pedido":"PA-1003","t":"e9838a397e11c49e1bd43486298a35e6","params":{"Estado":"Aprobada","Oper":"NOT-YET-VISIBLE","TotalPagado":"26.99"}}
+< HTTP 200
+< {"ok":true,"pedido":{"numero":"PA-1003","moneda":"USD","total":26.99,"total_fmt":"$26.99","event_id":"0c40bc72-f46a-4e62-b0fb-e3de58903f48","items":[{"id":"pa-11378","dropi_id":11378,"nombre":"Proyector navideño de luces giratorias","qty":1,"total_fmt":"$29.99"}],"metodo":"online","estado_pago":"verificando","cobro_usd_fmt":"$26.99","descuento_fmt":"$3.00","telefono":"+507 60770003"}}
+
+> POST /api/pago/contra-entrega
+> {"pedido":"PA-1003","t":"e9838a397e11c49e1bd43486298a35e6"}
+< HTTP 200
+< {"ok":true,"pedido":{"numero":"PA-1003","moneda":"USD","total":29.99,"total_fmt":"$29.99","event_id":"0c40bc72-f46a-4e62-b0fb-e3de58903f48","items":[{"id":"pa-11378","dropi_id":11378,"nombre":"Proyector navideño de luces giratorias","qty":1,"total_fmt":"$29.99"}],"metodo":"cod","estado_pago":"no_aplica","cobro_usd_fmt":"","descuento_fmt":"","telefono":"+507 60770003"}}
+
+> POST /api/pf/webhook/qa-pf-webhook-secret-0123456789
+> {"status":1,"operationType":"AUTH_CAPTURE","totalPay":"26.99","codOper":"NOT-YET-VISIBLE","PARM_1":"PA-1003"}
+< HTTP 200
+< {"ok":false,"reason":"el pedido no es de pago en línea"}
+
+> POST /api/pago/estado
+> {"pedido":"PA-1003","t":"e9838a397e11c49e1bd43486298a35e6"}
+< HTTP 200
+< {"ok":true,"pedido":{"numero":"PA-1003","moneda":"USD","total":29.99,"total_fmt":"$29.99","event_id":"0c40bc72-f46a-4e62-b0fb-e3de58903f48","items":[{"id":"pa-11378","dropi_id":11378,"nombre":"Proyector navideño de luces giratorias","qty":1,"total_fmt":"$29.99"}],"metodo":"cod","estado_pago":"no_aplica","cobro_usd_fmt":"","descuento_fmt":"","telefono":"+507 60770003"}}
+
+Result: PA-1003 metodo = cod, estado_pago = no_aplica, total to collect at the door = $29.99

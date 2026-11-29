@@ -43,7 +43,7 @@ async function call(method: string, p: string, body?: unknown, opts: { ip?: stri
 }
 function save(name: string) {
   const head = `Reproduced ${new Date().toISOString()} against ${BASE_A} (local, PF_MOCK=1), app commit ${commit}\n\n`;
-  fs.writeFileSync(path.join(EVIDENCE, name), head + lines.join('\n') + '\n');
+  fs.writeFileSync(path.join(EVIDENCE, name), (head + lines.join('\n') + '\n').split(ROOT).join('<repo>'));
   lines = [];
 }
 const order = (tel: string, pago = 'online') => ({

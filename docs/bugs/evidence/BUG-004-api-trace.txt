@@ -1,0 +1,25 @@
+Reproduced 2026-11-29T19:37:07.829Z against http://127.0.0.1:38347 (local, PF_MOCK=1), app commit 92c8b966fa775b6cc8e05f3bcb7207f34a8cb6eb
+
+# Payment webhook with a broken %-escape in the secret.
+
+> POST /api/pf/webhook/%E0%A4%A
+> {}
+< HTTP 500
+< {"ok":false,"error":"Error interno"}
+
+# Same with a plain wrong secret, for comparison.
+
+> POST /api/pf/webhook/wrong-secret
+> {}
+< HTTP 404
+< No encontrado
+
+# Server log (stderr) at that moment:
+
+2026-11-29T19:37:07.524Z err [error] URIError: URI malformed
+2026-11-29T19:37:07.524Z err     at decodeURIComponent (<anonymous>)
+2026-11-29T19:37:07.524Z err     at pfWebhook (<repo>/.app/server.js:597:18)
+2026-11-29T19:37:07.524Z err     at Server.<anonymous> (<repo>/.app/server.js:1111:67)
+2026-11-29T19:37:07.524Z err     at Server.emit (node:events:519:28)
+2026-11-29T19:37:07.524Z err     at parserOnIncoming (node:_http_server:1186:12)
+2026-11-29T19:37:07.524Z err     at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)

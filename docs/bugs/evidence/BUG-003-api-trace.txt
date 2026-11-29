@@ -1,0 +1,15 @@
+Reproduced 2026-11-29T19:37:07.517Z against http://127.0.0.1:38347 (local, PF_MOCK=1), app commit 92c8b966fa775b6cc8e05f3bcb7207f34a8cb6eb
+
+# Order body of 33 KB (the limit is 32 KB).
+
+> POST /api/pedido
+> (34021 bytes)
+< no response: fetch failed (UND_ERR_SOCKET)
+
+# Same order with a normal size, for comparison.
+
+> POST /api/pedido
+> {"pais":"pa","pago":"cod","items":[{"id":"pa-11378","qty":1}],"cliente":{"nombre":"Prueba","apellido":"QA","telefono":"60770004"},"entrega":{"provincia_id":1,"ciudad_id":497,"direccion":"Calle 50, edificio de prueba"}}
+< HTTP 200
+< {"ok":true,"pedido":{"numero":"PA-1004","moneda":"USD","total":29.99,"total_fmt":"$29.99","event_id":"0807d550-606a-4fdc-9693-3054924aee5a","items":[{"id":"pa-11378","dropi_id":11378,"nombre":"Proyector navideño de luces giratorias","qty":1,"total_fmt":"$29.99"}]},"pago":{"metodo":"cod","estado":"no_aplica"}}
+
