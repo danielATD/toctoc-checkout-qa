@@ -21,7 +21,7 @@ Evidence: `docs/bugs/evidence/BUG-001-api-trace.txt` (full request and response 
 
 Suspected cause:
 - `server.js:562`: the return call stores the `Oper` sent by the browser on the order (`pf_oper`) when it has none yet.
-- `lib/pagos.js:197-199` (`verify`): the query result is filtered by `codOper` and accepted when it is approved and `txCents(tx) === cents`. Nothing compares the transaction with this order (`description` "Toc Toc PA-1003", or `PARM_1`). The webhook path does check the order number (`server.js:602-604`), the return path does not.
+- `lib/pagos.js:100-102` (`verify`): the query result is filtered by `codOper` and accepted when it is approved and `txCents(tx) === cents`. Nothing compares the transaction with this order (`description` "Toc Toc PA-1003", or `PARM_1`). The webhook path does check the order number (`server.js:602-604`), the return path does not.
 - Nothing stops the same `pf_oper` from being stored on two orders.
 
 A possible fix, for whoever owns the code: only accept a transaction whose description or PARM_1 names this order, and reject an `Oper` already stored on another order.

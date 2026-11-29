@@ -2,7 +2,7 @@
 
 Tests for the checkout of [Toc Toc](https://eltoctoc.com), my online store for Panamá and Costa Rica. Customers order on the site and pay in cash when the package arrives, or pay online with a card through a payment link. A dropshipping supplier (Dropi) ships the orders. The store went live in November 2026.
 
-Most orders are paid at the door, so the order record is what gets shipped and collected. A wrong total, a phone the courier cannot call or an order that never got saved is money lost. This suite tries to catch that before a change goes live. It runs the real store code locally, against a temporary database and a payment simulator. It never touches the live site.
+The store is cash on delivery first, so the order record is what gets shipped and collected. A wrong total, a phone the courier cannot call or an order that never got saved is money lost. This suite tries to catch that before a change goes live. It runs the real store code locally, against a temporary database and a payment simulator. It never touches the live site.
 
 ## What it covers
 
@@ -103,6 +103,6 @@ AI was used to list test ideas and to draft test code, and everything it produce
 ## What I would do next
 
 1. Fix BUG-001 and BUG-002 in the store, since both are about money, and drop their `test.fail()` markers.
-2. Run the payment tests once against the PagueloFácil sandbox when the merchant account exists, and save the real answers of the transaction query as fixtures for the simulator. Today `verify()` guesses the shape of that answer.
-3. Add a WebKit project with an iPhone viewport. Most visitors are on phones, and Safari is not covered.
+2. Run the payment tests once against the PagueloFácil sandbox, and save the real answers of the transaction query as fixtures for the simulator. Today `verify()` guesses the shape of that answer.
+3. Add a WebKit project with an iPhone viewport. The store is designed for phones first, and Safari is not covered.
 4. Ask for the limits and the server clock to be configurable per request or by environment in test mode. The suite could then run on one server instead of two, and test the limit reset and the 12-hour admin session.
